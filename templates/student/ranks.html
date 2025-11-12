@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block title %}My Ranks{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-3 col-lg-2 sidebar">
+            <nav class="nav flex-column">
+                <a class="nav-link" href="{{ url_for('student.dashboard') }}"><i class="fas fa-home me-2"></i>Dashboard</a>
+                <a class="nav-link" href="{{ url_for('student.marks') }}"><i class="fas fa-chart-line me-2"></i>My Marks</a>
+                <a class="nav-link active" href="{{ url_for('student.ranks') }}"><i class="fas fa-trophy me-2"></i>My Ranks</a>
+            </nav>
+        </div>
+
+        <div class="col-md-9 col-lg-10">
+            <div class="container-fluid py-4">
+                <h1 class="mb-4">My Ranks</h1>
+
+                <!-- Overall Ranks -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">Overall Ranks</h5>
+                    </div>
+                    <div class="card-body">
+                        {% if overall_ranks %}
+                        <div class="table-responsive">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>Exam Type</th>
+                                        <th>Rank</th>
+                                        <th>Total Marks</th>
+                                        <th>Percentage</th>
+                                        <th>Class Average</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for rank in overall_ranks %}
+                                    <tr>
+                                        <td>{{ rank.exam_type }}</td>
+                                        <td>
+                                            <span class="badge bg-{{ 'success' if rank.rank <= 3 else 'primary' if rank.rank <= 10 else 'secondary' }}">
+                                                #{{ rank.rank }}
+                                            </span>
+                                        </td>
+                                        <td>{{ rank.total_marks }}</td>
+                                        <td>{{ "%.1f"|format(rank.percentage) }}%</td>
+                                        <td>{{ "%.1f"|format(rank.class_average) }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <p class="text-muted">No overall ranks available yet.</p>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Subject-wise Ranks -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">Subject-wise Ranks</h5>
+                    </div>
+                    <div class="card-body">
+                        {% if subject_ranks %}
+                        <div class="table-responsive">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>Exam Type</th>
+                                        <th>Subject</th>
+                                        <th>Rank</th>
+                                        <th>Percentage</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for rank in subject_ranks %}
+                                    <tr>
+                                        <td>{{ rank.exam_type }}</td>
+                                        <td>{{ rank.subject }}</td>
+                                        <td><span class="badge bg-primary">#{{ rank.rank }}</span></td>
+                                        <td>{{ "%.1f"|format(rank.percentage) }}%</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <p class="text-muted">No subject-wise ranks available yet.</p>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Top 5 Students -->
+                {% if top_students %}
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">Top 5 Students in Class</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="list-group">
+                            {% for rank in top_students %}
+                            <div class="list-group-item d-flex justify-content-between align-items-center">
+                                <div>
+                                    <span class="badge bg-{{ 'warning' if rank.rank == 1 else 'secondary' }} me-2">#{{ rank.rank }}</span>
+                                    {{ rank.student.name }}
+                                </div>
+                                <span class="text-muted">{{ "%.1f"|format(rank.percentage) }}%</span>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

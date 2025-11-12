@@ -1,0 +1,305 @@
+{% extends "base.html" %}
+
+{% block title %}{{ student.name }} - Profile{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-3 col-lg-2 sidebar">
+            <nav class="nav flex-column">
+                <a class="nav-link" href="{{ url_for('teacher.dashboard') }}"><i class="fas fa-home me-2"></i>Dashboard</a>
+                <a class="nav-link" href="{{ url_for('teacher.students') }}"><i class="fas fa-users me-2"></i>Students</a>
+            </nav>
+        </div>
+
+        <div class="col-md-9 col-lg-10">
+            <div class="container-fluid py-4">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h1>{{ student.name }}</h1>
+                    <a href="{{ url_for('teacher.students') }}" class="btn btn-secondary">Back to Students</a>
+                </div>
+
+                <!-- Student Info -->
+                <div class="row mb-4">
+                    <div class="col-md-4">
+                        <div class="card">
+                            <div class="card-body text-center">
+                                {% if student.profile_picture %}
+                                <img src="{{ url_for('static', filename='uploads/' + student.profile_picture) }}" class="img-fluid rounded-circle mb-3" style="width: 150px; height: 150px; object-fit: cover;">
+                                {% else %}
+                                <i class="fas fa-user-circle fa-5x text-muted mb-3"></i>
+                                {% endif %}
+                                <h5>{{ student.name }}</h5>
+                                <p class="text-muted">{{ student.roll_number }}</p>
+                                <p class="text-muted">{{ student.class_name }} - {{ student.section }}</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-8">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5 class="mb-0">Personal Information</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <strong>Parent Email:</strong><br>
+                                        {{ student.parent_email }}
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <strong>Parent Phone:</strong><br>
+                                        {{ student.parent_phone or 'N/A' }}
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <strong>Date of Birth:</strong><br>
+                                        {{ student.date_of_birth.strftime('%Y-%m-%d') if student.date_of_birth else 'N/A' }}
+                                    </div>
+                                    <div class="col-md-12 mb-3">
+                                        <strong>Address:</strong><br>
+                                        {{ student.address or 'N/A' }}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Attendance Summary -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">Attendance Summary</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row text-center">
+                            <div class="col-md-3">
+                                <div class="stat-card">
+                                    <div class="stat-label">Attendance %</div>
+                                    <div class="stat-value">{{ "%.1f"|format(attendance_percentage) }}%</div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="stat-card success">
+                                    <div class="stat-label">Present</div>
+                                    <div class="stat-value">{{ present_count }}</div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="stat-card danger">
+                                    <div class="stat-label">Absent</div>
+                                    <div class="stat-value">{{ absent_count }}</div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="stat-card warning">
+                                    <div class="stat-label">Late</div>
+                                    <div class="stat-value">{{ late_count }}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Marks -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">Marks</h5>
+                    </div>
+                    <div class="card-body">
+                        {% if marks %}
+                        <div class="table-responsive">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>Exam Type</th>
+                                        <th>Subject</th>
+                                        <th>Date</th>
+                                        <th>Obtained</th>
+                                        <th>Max</th>
+                                        <th>Percentage</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for mark in marks %}
+                                    <tr>
+                                        <td>{{ mark.exam_type }}</td>
+                                        <td>{{ mark.subject }}</td>
+                                        <td>{{ mark.exam_date.strftime('%Y-%m-%d') }}</td>
+                                        <td>{{ mark.obtained_marks }}</td>
+                                        <td>{{ mark.max_marks }}</td>
+                                        <td>{{ "%.1f"|format((mark.obtained_marks / mark.max_marks * 100)) }}%</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <p class="text-muted">No marks available yet.</p>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Interests -->
+                <div class="card mb-4">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">Interests</h5>
+                        <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#addInterestModal">
+                            <i class="fas fa-plus me-2"></i>Add Interest
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        {% if interests %}
+                        <div class="row">
+                            {% for interest in interests %}
+                            <div class="col-md-4 mb-3">
+                                <div class="card">
+                                    <div class="card-body">
+                                        <h6>{{ interest.interest_name }}</h6>
+                                        <span class="badge bg-primary">{{ interest.category }}</span>
+                                        <span class="badge bg-success ms-2">{{ interest.proficiency_level }}</span>
+                                        {% if interest.description %}
+                                        <p class="mt-2 small">{{ interest.description }}</p>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <p class="text-muted">No interests added yet.</p>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Certifications -->
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">Certifications</h5>
+                        <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#addCertificationModal">
+                            <i class="fas fa-plus me-2"></i>Add Certification
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        {% if certifications %}
+                        <div class="row">
+                            {% for cert in certifications %}
+                            <div class="col-md-6 mb-3">
+                                <div class="card">
+                                    <div class="card-body">
+                                        <h6>{{ cert.certification_name }}</h6>
+                                        <p class="text-muted mb-1">{{ cert.issuing_authority }}</p>
+                                        <p class="text-muted mb-1">Issued: {{ cert.issue_date.strftime('%Y-%m-%d') }}</p>
+                                        {% if cert.certificate_url %}
+                                        <a href="{{ url_for('static', filename='uploads/' + cert.certificate_url) }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                                            <i class="fas fa-download me-2"></i>View Certificate
+                                        </a>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <p class="text-muted">No certifications added yet.</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Interest Modal -->
+<div class="modal fade" id="addInterestModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Add Interest</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('teacher.add_interest', student_id=student.id) }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Interest Name *</label>
+                        <input type="text" class="form-control" name="interest_name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Category *</label>
+                        <select class="form-select" name="category" required>
+                            <option value="Sports">Sports</option>
+                            <option value="Arts">Arts</option>
+                            <option value="Academics">Academics</option>
+                            <option value="Technology">Technology</option>
+                            <option value="Music">Music</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Proficiency Level *</label>
+                        <select class="form-select" name="proficiency_level" required>
+                            <option value="Beginner">Beginner</option>
+                            <option value="Intermediate">Intermediate</option>
+                            <option value="Advanced">Advanced</option>
+                            <option value="Expert">Expert</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea class="form-control" name="description" rows="3"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Add Interest</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Add Certification Modal -->
+<div class="modal fade" id="addCertificationModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Add Certification</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('teacher.add_certification', student_id=student.id) }}" enctype="multipart/form-data">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Certification Name *</label>
+                        <input type="text" class="form-control" name="certification_name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Issuing Authority *</label>
+                        <input type="text" class="form-control" name="issuing_authority" required>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Issue Date *</label>
+                            <input type="date" class="form-control" name="issue_date" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Expiry Date</label>
+                            <input type="date" class="form-control" name="expiry_date">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Certificate File</label>
+                        <input type="file" class="form-control" name="certificate_file" accept=".pdf,.jpg,.jpeg,.png">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea class="form-control" name="description" rows="3"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Add Certification</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

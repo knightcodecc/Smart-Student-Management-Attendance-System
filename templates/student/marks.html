@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block title %}My Marks{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-3 col-lg-2 sidebar">
+            <nav class="nav flex-column">
+                <a class="nav-link" href="{{ url_for('student.dashboard') }}"><i class="fas fa-home me-2"></i>Dashboard</a>
+                <a class="nav-link" href="{{ url_for('student.attendance') }}"><i class="fas fa-calendar-check me-2"></i>My Attendance</a>
+                <a class="nav-link active" href="{{ url_for('student.marks') }}"><i class="fas fa-chart-line me-2"></i>My Marks</a>
+                <a class="nav-link" href="{{ url_for('student.ranks') }}"><i class="fas fa-trophy me-2"></i>My Ranks</a>
+            </nav>
+        </div>
+
+        <div class="col-md-9 col-lg-10">
+            <div class="container-fluid py-4">
+                <h1 class="mb-4">My Marks</h1>
+
+                <!-- Filters -->
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <form method="GET" class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label">Exam Type</label>
+                                <select class="form-select" name="exam_type">
+                                    <option value="">All Exams</option>
+                                    {% for et in exam_types %}
+                                    <option value="{{ et }}" {% if et == exam_type %}selected{% endif %}>{{ et }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Subject</label>
+                                <select class="form-select" name="subject">
+                                    <option value="">All Subjects</option>
+                                    {% for s in subjects %}
+                                    <option value="{{ s }}" {% if s == subject %}selected{% endif %}>{{ s }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">&nbsp;</label>
+                                <button type="submit" class="btn btn-primary w-100">Filter</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Marks Table -->
+                <div class="card">
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>Exam Type</th>
+                                        <th>Subject</th>
+                                        <th>Date</th>
+                                        <th>Obtained Marks</th>
+                                        <th>Max Marks</th>
+                                        <th>Percentage</th>
+                                        <th>Grade</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for mark in marks %}
+                                    <tr>
+                                        <td>{{ mark.exam_type }}</td>
+                                        <td>{{ mark.subject }}</td>
+                                        <td>{{ mark.exam_date.strftime('%Y-%m-%d') }}</td>
+                                        <td>{{ mark.obtained_marks }}</td>
+                                        <td>{{ mark.max_marks }}</td>
+                                        <td>
+                                            {% set percentage = (mark.obtained_marks / mark.max_marks * 100) %}
+                                            <span class="badge bg-{{ 'success' if percentage >= 80 else 'warning' if percentage >= 60 else 'danger' }}">
+                                                {{ "%.1f"|format(percentage) }}%
+                                            </span>
+                                        </td>
+                                        <td>
+                                            {% set percentage = (mark.obtained_marks / mark.max_marks * 100) %}
+                                            {% if percentage >= 90 %}A+{% elif percentage >= 80 %}A{% elif percentage >= 70 %}B{% elif percentage >= 60 %}C{% elif percentage >= 50 %}D{% else %}F{% endif %}
+                                        </td>
+                                    </tr>
+                                    {% else %}
+                                    <tr>
+                                        <td colspan="7" class="text-center text-muted">No marks available</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

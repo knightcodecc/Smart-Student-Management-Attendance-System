@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Marks{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0">Edit Marks</h4>
+                </div>
+                <div class="card-body">
+                    <form method="POST">
+                        <div class="mb-3">
+                            <label class="form-label">Student</label>
+                            <input type="text" class="form-control" value="{{ marks.student.name }}" disabled>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Subject</label>
+                            <input type="text" class="form-control" value="{{ marks.subject }}" disabled>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Exam Type</label>
+                            <input type="text" class="form-control" value="{{ marks.exam_type }}" disabled>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Max Marks *</label>
+                            <input type="number" class="form-control" name="max_marks" value="{{ marks.max_marks }}" step="0.01" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Obtained Marks *</label>
+                            <input type="number" class="form-control" name="obtained_marks" value="{{ marks.obtained_marks }}" step="0.01" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Exam Date *</label>
+                            <input type="date" class="form-control" name="exam_date" value="{{ marks.exam_date.strftime('%Y-%m-%d') }}" required>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <a href="{{ url_for('teacher.marks_view') }}" class="btn btn-secondary">Cancel</a>
+                            <button type="submit" class="btn btn-primary">Update Marks</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

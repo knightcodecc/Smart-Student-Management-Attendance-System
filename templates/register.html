@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block title %}Register User{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0">Register New User</h4>
+                </div>
+                <div class="card-body">
+                    <form method="POST" id="registerForm">
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Username *</label>
+                                <input type="text" class="form-control" name="username" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Email *</label>
+                                <input type="email" class="form-control" name="email" required>
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Password *</label>
+                                <input type="password" class="form-control" name="password" required minlength="8">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Role *</label>
+                                <select class="form-select" name="role" id="role" required>
+                                    <option value="">Select Role</option>
+                                    <option value="student">Student</option>
+                                    <option value="teacher">Teacher</option>
+                                    <option value="admin">Admin</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Name *</label>
+                            <input type="text" class="form-control" name="name" required>
+                        </div>
+
+                        <!-- Student-specific fields -->
+                        <div id="studentFields" style="display: none;">
+                            <div class="row mb-3">
+                                <div class="col-md-4">
+                                    <label class="form-label">Roll Number *</label>
+                                    <input type="text" class="form-control" name="roll_number">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">Class *</label>
+                                    <input type="text" class="form-control" name="class_name">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">Section *</label>
+                                    <input type="text" class="form-control" name="section">
+                                </div>
+                            </div>
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Parent Email *</label>
+                                    <input type="email" class="form-control" name="parent_email">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Parent Phone</label>
+                                    <input type="text" class="form-control" name="parent_phone">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Teacher-specific fields -->
+                        <div id="teacherFields" style="display: none;">
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Employee ID *</label>
+                                    <input type="text" class="form-control" name="employee_id">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Department</label>
+                                    <input type="text" class="form-control" name="department">
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Subjects Taught</label>
+                                <input type="text" class="form-control" name="subjects_taught" placeholder="Comma-separated">
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <a href="{{ url_for('admin.users') }}" class="btn btn-secondary">Cancel</a>
+                            <button type="submit" class="btn btn-primary">Create User</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('role').addEventListener('change', function() {
+    const role = this.value;
+    document.getElementById('studentFields').style.display = role === 'student' ? 'block' : 'none';
+    document.getElementById('teacherFields').style.display = role === 'teacher' ? 'block' : 'none';
+});
+</script>
+{% endblock %}
+

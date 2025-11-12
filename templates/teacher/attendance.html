@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+
+{% block title %}Mark Attendance{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-3 col-lg-2 sidebar">
+            <nav class="nav flex-column">
+                <a class="nav-link" href="{{ url_for('teacher.dashboard') }}">
+                    <i class="fas fa-home me-2"></i>Dashboard
+                </a>
+                <a class="nav-link active" href="{{ url_for('teacher.attendance') }}">
+                    <i class="fas fa-check-circle me-2"></i>Mark Attendance
+                </a>
+                <a class="nav-link" href="{{ url_for('teacher.attendance_history') }}">
+                    <i class="fas fa-history me-2"></i>Attendance History
+                </a>
+                <a class="nav-link" href="{{ url_for('teacher.marks_entry') }}">
+                    <i class="fas fa-edit me-2"></i>Enter Marks
+                </a>
+                <a class="nav-link" href="{{ url_for('teacher.students') }}">
+                    <i class="fas fa-users me-2"></i>Students
+                </a>
+            </nav>
+        </div>
+
+        <div class="col-md-9 col-lg-10">
+            <div class="container-fluid py-4">
+                <h1 class="mb-4">Mark Attendance</h1>
+
+                <div class="card">
+                    <div class="card-body">
+                        <form method="POST" id="attendanceForm">
+                            <div class="row mb-3">
+                                <div class="col-md-3">
+                                    <label class="form-label">Class</label>
+                                    <select class="form-select" name="class_name" id="class_name" required>
+                                        <option value="">Select Class</option>
+                                        {% for class_name, section in classes %}
+                                        <option value="{{ class_name }}">{{ class_name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label">Section</label>
+                                    <select class="form-select" name="section" id="section" required>
+                                        <option value="">Select Section</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label">Date</label>
+                                    <input type="date" class="form-control" name="date" value="{{ today.isoformat() if today else '' }}" required>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label">Subject</label>
+                                    <input type="text" class="form-control" name="subject" required>
+                                </div>
+                            </div>
+                            <div class="row mb-3">
+                                <div class="col-md-3">
+                                    <label class="form-label">Hour</label>
+                                    <select class="form-select" name="hour_number" required>
+                                        {% for i in range(1, 9) %}
+                                        <option value="{{ i }}">Hour {{ i }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div id="studentsContainer" style="display: none;">
+                                <hr>
+                                <div class="d-flex justify-content-between mb-3">
+                                    <h5>Students</h5>
+                                    <div>
+                                        <button type="button" class="btn btn-sm btn-success" onclick="markAll('Present')">Mark All Present</button>
+                                        <button type="button" class="btn btn-sm btn-danger" onclick="markAll('Absent')">Mark All Absent</button>
+                                    </div>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="table" id="studentsTable">
+                                        <thead>
+                                            <tr>
+                                                <th>Roll No.</th>
+                                                <th>Name</th>
+                                                <th>Status</th>
+                                                <th>Remarks</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="studentsTableBody">
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <button type="submit" class="btn btn-primary mt-3">
+                                    <i class="fas fa-save me-2"></i>Submit Attendance
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('class_name').addEventListener('change', function() {
+    const class_name = this.value;
+    const sectionSelect = document.getElementById('section');
+    sectionSelect.innerHTML = '<option value="">Select Section</option>';
+    
+    if (class_name) {
+        fetch(`{{ url_for('teacher.get_students') }}?class_name=${class_name}`)
+            .then(response => response.json())
+            .then(data => {
+                data.sections.forEach(section => {
+                    const option = document.createElement('option');
+                    option.value = section;
+                    option.textContent = section;
+                    sectionSelect.appendChild(option);
+                });
+            });
+    }
+});
+
+document.getElementById('section').addEventListener('change', function() {
+    const class_name = document.getElementById('class_name').value;
+    const section = this.value;
+    
+    if (class_name && section) {
+        fetch(`{{ url_for('teacher.get_students') }}?class_name=${class_name}&section=${section}`)
+            .then(response => response.json())
+            .then(data => {
+                const tbody = document.getElementById('studentsTableBody');
+                tbody.innerHTML = '';
+                
+                data.students.forEach(student => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${student.roll_number}</td>
+                        <td>${student.name}</td>
+                        <td>
+                            <div class="btn-group" role="group">
+                                <input type="radio" class="btn-check" name="status_${student.id}" id="present_${student.id}" value="Present" checked>
+                                <label class="btn btn-outline-success btn-sm" for="present_${student.id}">Present</label>
+                                
+                                <input type="radio" class="btn-check" name="status_${student.id}" id="absent_${student.id}" value="Absent">
+                                <label class="btn btn-outline-danger btn-sm" for="absent_${student.id}">Absent</label>
+                                
+                                <input type="radio" class="btn-check" name="status_${student.id}" id="late_${student.id}" value="Late">
+                                <label class="btn btn-outline-warning btn-sm" for="late_${student.id}">Late</label>
+                            </div>
+                        </td>
+                        <td>
+                            <input type="text" class="form-control form-control-sm" name="remarks_${student.id}" placeholder="Remarks">
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+                
+                document.getElementById('studentsContainer').style.display = 'block';
+            });
+    }
+});
+
+function markAll(status) {
+    document.querySelectorAll(`input[value="${status}"]`).forEach(radio => {
+        radio.checked = true;
+    });
+}
+</script>
+{% endblock %}
+

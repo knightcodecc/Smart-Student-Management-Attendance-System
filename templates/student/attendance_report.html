@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block title %}Attendance Report{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-3 col-lg-2 sidebar">
+            <nav class="nav flex-column">
+                <a class="nav-link" href="{{ url_for('student.dashboard') }}"><i class="fas fa-home me-2"></i>Dashboard</a>
+                <a class="nav-link" href="{{ url_for('student.attendance') }}"><i class="fas fa-calendar-check me-2"></i>My Attendance</a>
+                <a class="nav-link active" href="{{ url_for('student.attendance_report') }}"><i class="fas fa-file-alt me-2"></i>Report</a>
+            </nav>
+        </div>
+
+        <div class="col-md-9 col-lg-10">
+            <div class="container-fluid py-4">
+                <h1 class="mb-4">Attendance Report</h1>
+
+                <!-- Filters -->
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <form method="GET" class="row g-3">
+                            <div class="col-md-3">
+                                <label class="form-label">Start Date</label>
+                                <input type="date" class="form-control" name="start_date" value="{{ request.args.get('start_date', '') }}">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">End Date</label>
+                                <input type="date" class="form-control" name="end_date" value="{{ request.args.get('end_date', '') }}">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Subject</label>
+                                <select class="form-select" name="subject">
+                                    <option value="">All Subjects</option>
+                                    {% for s in subjects %}
+                                    <option value="{{ s }}" {% if s == request.args.get('subject') %}selected{% endif %}>{{ s }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">&nbsp;</label>
+                                <button type="submit" class="btn btn-primary w-100">Filter</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Statistics -->
+                <div class="row mb-4">
+                    <div class="col-md-3">
+                        <div class="stat-card">
+                            <div class="stat-label">Total Days</div>
+                            <div class="stat-value">{{ total }}</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="stat-card success">
+                            <div class="stat-label">Present</div>
+                            <div class="stat-value">{{ present }}</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="stat-card danger">
+                            <div class="stat-label">Absent</div>
+                            <div class="stat-value">{{ absent }}</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="stat-card warning">
+                            <div class="stat-label">Attendance %</div>
+                            <div class="stat-value">{{ "%.1f"|format(percentage) }}%</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Detailed Records -->
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">Detailed Records</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Subject</th>
+                                        <th>Hour</th>
+                                        <th>Status</th>
+                                        <th>Remarks</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for record in records %}
+                                    <tr>
+                                        <td>{{ record.date.strftime('%Y-%m-%d') }}</td>
+                                        <td>{{ record.subject }}</td>
+                                        <td>{{ record.hour_number }}</td>
+                                        <td>
+                                            <span class="badge bg-{{ 'success' if record.status == 'Present' else 'danger' if record.status == 'Absent' else 'warning' }}">
+                                                {{ record.status }}
+                                            </span>
+                                        </td>
+                                        <td>{{ record.remarks or '-' }}</td>
+                                    </tr>
+                                    {% else %}
+                                    <tr>
+                                        <td colspan="5" class="text-center text-muted">No records found</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

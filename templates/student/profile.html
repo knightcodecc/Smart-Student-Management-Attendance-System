@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+
+{% block title %}My Profile{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-3 col-lg-2 sidebar">
+            <nav class="nav flex-column">
+                <a class="nav-link" href="{{ url_for('student.dashboard') }}"><i class="fas fa-home me-2"></i>Dashboard</a>
+                <a class="nav-link active" href="{{ url_for('student.profile') }}"><i class="fas fa-user me-2"></i>My Profile</a>
+                <a class="nav-link" href="{{ url_for('student.certifications') }}"><i class="fas fa-certificate me-2"></i>Certificates</a>
+                <a class="nav-link" href="{{ url_for('student.interests') }}"><i class="fas fa-heart me-2"></i>Interests</a>
+            </nav>
+        </div>
+
+        <div class="col-md-9 col-lg-10">
+            <div class="container-fluid py-4">
+                <h1 class="mb-4">My Profile</h1>
+
+                <div class="row">
+                    <div class="col-md-8">
+                        <div class="card mb-4">
+                            <div class="card-header">
+                                <h5 class="mb-0">Personal Information</h5>
+                            </div>
+                            <div class="card-body">
+                                <form method="POST" enctype="multipart/form-data">
+                                    <div class="mb-3">
+                                        <label class="form-label">Name</label>
+                                        <input type="text" class="form-control" name="name" value="{{ student.name }}" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Roll Number</label>
+                                        <input type="text" class="form-control" value="{{ student.roll_number }}" disabled>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Class & Section</label>
+                                        <input type="text" class="form-control" value="{{ student.class_name }} - {{ student.section }}" disabled>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Parent Email</label>
+                                        <input type="email" class="form-control" name="parent_email" value="{{ student.parent_email }}" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Parent Phone</label>
+                                        <input type="text" class="form-control" name="parent_phone" value="{{ student.parent_phone or '' }}">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Address</label>
+                                        <textarea class="form-control" name="address" rows="3">{{ student.address or '' }}</textarea>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Profile Picture</label>
+                                        <input type="file" class="form-control" name="profile_picture" accept="image/*">
+                                    </div>
+                                    <button type="submit" class="btn btn-primary">Update Profile</button>
+                                </form>
+                            </div>
+                        </div>
+
+                        <!-- Change Password -->
+                        <div class="card">
+                            <div class="card-header">
+                                <h5 class="mb-0">Change Password</h5>
+                            </div>
+                            <div class="card-body">
+                                <form method="POST" action="{{ url_for('student.change_password') }}">
+                                    <div class="mb-3">
+                                        <label class="form-label">Current Password</label>
+                                        <input type="password" class="form-control" name="current_password" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">New Password</label>
+                                        <input type="password" class="form-control" name="new_password" required minlength="8">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Confirm New Password</label>
+                                        <input type="password" class="form-control" name="confirm_password" required minlength="8">
+                                    </div>
+                                    <button type="submit" class="btn btn-warning">Change Password</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <div class="card">
+                            <div class="card-body text-center">
+                                {% if student.profile_picture %}
+                                <img src="{{ url_for('static', filename='uploads/' + student.profile_picture) }}" class="img-fluid rounded-circle mb-3" style="width: 150px; height: 150px; object-fit: cover;">
+                                {% else %}
+                                <i class="fas fa-user-circle fa-5x text-muted mb-3"></i>
+                                {% endif %}
+                                <h5>{{ student.name }}</h5>
+                                <p class="text-muted">{{ student.roll_number }}</p>
+                                <p class="text-muted">{{ student.class_name }} - {{ student.section }}</p>
+                            </div>
+                        </div>
+
+                        <!-- Interests -->
+                        <div class="card mt-4">
+                            <div class="card-header">
+                                <h5 class="mb-0">My Interests</h5>
+                            </div>
+                            <div class="card-body">
+                                {% if interests %}
+                                <div class="list-group list-group-flush">
+                                    {% for interest in interests %}
+                                    <div class="list-group-item px-0">
+                                        <h6 class="mb-1">{{ interest.interest_name }}</h6>
+                                        <small class="text-muted">{{ interest.category }} - {{ interest.proficiency_level }}</small>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                                {% else %}
+                                <p class="text-muted">No interests added yet.</p>
+                                {% endif %}
+                                <a href="{{ url_for('student.interests') }}" class="btn btn-sm btn-outline-primary mt-2">Manage Interests</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

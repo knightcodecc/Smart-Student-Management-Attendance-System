@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}My Interests{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-3 col-lg-2 sidebar">
+            <nav class="nav flex-column">
+                <a class="nav-link" href="{{ url_for('student.dashboard') }}"><i class="fas fa-home me-2"></i>Dashboard</a>
+                <a class="nav-link" href="{{ url_for('student.profile') }}"><i class="fas fa-user me-2"></i>My Profile</a>
+                <a class="nav-link active" href="{{ url_for('student.interests') }}"><i class="fas fa-heart me-2"></i>Interests</a>
+            </nav>
+        </div>
+
+        <div class="col-md-9 col-lg-10">
+            <div class="container-fluid py-4">
+                <h1 class="mb-4">My Interests</h1>
+
+                <!-- Add Interest Form -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">Add New Interest</h5>
+                    </div>
+                    <div class="card-body">
+                        <form method="POST">
+                            <div class="row mb-3">
+                                <div class="col-md-4">
+                                    <label class="form-label">Interest Name *</label>
+                                    <input type="text" class="form-control" name="interest_name" required>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">Category *</label>
+                                    <select class="form-select" name="category" required>
+                                        <option value="">Select Category</option>
+                                        <option value="Sports">Sports</option>
+                                        <option value="Arts">Arts</option>
+                                        <option value="Academics">Academics</option>
+                                        <option value="Technology">Technology</option>
+                                        <option value="Music">Music</option>
+                                        <option value="Other">Other</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">Proficiency Level *</label>
+                                    <select class="form-select" name="proficiency_level" required>
+                                        <option value="Beginner">Beginner</option>
+                                        <option value="Intermediate">Intermediate</option>
+                                        <option value="Advanced">Advanced</option>
+                                        <option value="Expert">Expert</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Description</label>
+                                <textarea class="form-control" name="description" rows="3"></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-primary">Add Interest</button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Interests List -->
+                {% if interests %}
+                <div class="row">
+                    {% for interest in interests %}
+                    <div class="col-md-6 mb-3">
+                        <div class="card">
+                            <div class="card-body">
+                                <h5 class="card-title">{{ interest.interest_name }}</h5>
+                                <p class="text-muted mb-2">
+                                    <span class="badge bg-primary">{{ interest.category }}</span>
+                                    <span class="badge bg-success ms-2">{{ interest.proficiency_level }}</span>
+                                </p>
+                                {% if interest.description %}
+                                <p class="card-text">{{ interest.description }}</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="card">
+                    <div class="card-body text-center py-5">
+                        <i class="fas fa-heart fa-3x text-muted mb-3"></i>
+                        <p class="text-muted">No interests added yet. Add your first interest above!</p>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
