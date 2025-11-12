@@ -2,45 +2,120 @@
 <html>
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <style>
-        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
-        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-        .header { background-color: #2563eb; color: white; padding: 20px; text-align: center; }
-        .content { background-color: #f9fafb; padding: 20px; }
-        .alert { background-color: #fee2e2; border-left: 4px solid #ef4444; padding: 15px; margin: 20px 0; }
-        .footer { text-align: center; padding: 20px; color: #6b7280; font-size: 12px; }
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            line-height: 1.6; 
+            color: #333; 
+            margin: 0; 
+            padding: 0; 
+            background-color: #f3f4f6;
+        }
+        .email-container { 
+            max-width: 600px; 
+            margin: 0 auto; 
+            background-color: #ffffff;
+        }
+        .header { 
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+            color: white; 
+            padding: 30px 20px; 
+            text-align: center; 
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 24px;
+        }
+        .alert-icon {
+            font-size: 48px;
+            margin-bottom: 10px;
+        }
+        .content { 
+            padding: 30px 20px; 
+        }
+        .alert-box { 
+            background-color: #fee2e2; 
+            border-left: 4px solid #ef4444; 
+            padding: 20px; 
+            margin: 20px 0; 
+            border-radius: 4px;
+        }
+        .alert-box strong {
+            color: #991b1b;
+            font-size: 18px;
+        }
+        .details-box {
+            background-color: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        .details-box ul {
+            margin: 0;
+            padding-left: 20px;
+        }
+        .details-box li {
+            margin-bottom: 10px;
+        }
+        .footer { 
+            text-align: center; 
+            padding: 20px; 
+            color: #6b7280; 
+            font-size: 12px; 
+            background-color: #f9fafb;
+            border-top: 1px solid #e5e7eb;
+        }
+        .button {
+            display: inline-block;
+            padding: 12px 24px;
+            background-color: #2563eb;
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+            margin: 20px 0;
+        }
+        .button:hover {
+            background-color: #1d4ed8;
+        }
     </style>
 </head>
 <body>
-    <div class="container">
+    <div class="email-container">
         <div class="header">
+            <div class="alert-icon">🔔</div>
             <h1>Absence Alert</h1>
         </div>
         <div class="content">
             <p>Dear Parent/Guardian,</p>
             
-            <div class="alert">
+            <div class="alert-box">
                 <strong>Absence Notification</strong><br>
                 Your child <strong>{{ student.name }}</strong> (Roll No: {{ student.roll_number }}) was marked <strong>Absent</strong>.
             </div>
             
-            <p><strong>Details:</strong></p>
-            <ul>
-                <li><strong>Date:</strong> {{ attendance.date.strftime('%B %d, %Y') }}</li>
-                <li><strong>Subject:</strong> {{ attendance.subject }}</li>
-                <li><strong>Hour:</strong> {{ attendance.hour_number }}</li>
-                <li><strong>Class:</strong> {{ student.class_name }} - {{ student.section }}</li>
-                {% if attendance.remarks %}
-                <li><strong>Remarks:</strong> {{ attendance.remarks }}</li>
-                {% endif %}
-            </ul>
+            <div class="details-box">
+                <p><strong>Absence Details:</strong></p>
+                <ul>
+                    <li><strong>Date:</strong> {{ attendance.date.strftime('%B %d, %Y') }}</li>
+                    <li><strong>Subject:</strong> {{ attendance.subject }}</li>
+                    <li><strong>Hour:</strong> {{ attendance.hour_number }}</li>
+                    <li><strong>Class:</strong> {{ student.class_name }} - {{ student.section }}</li>
+                    {% if attendance.remarks %}
+                    <li><strong>Teacher Remarks:</strong> {{ attendance.remarks }}</li>
+                    {% endif %}
+                </ul>
+            </div>
             
-            <p>Please contact the school if you have any questions or concerns.</p>
+            <p>We wanted to inform you immediately about this absence. If you have any questions or concerns, please contact the school administration.</p>
             
-            <p>Best regards,<br>School Administration</p>
+            <p style="margin-top: 30px;">Best regards,<br>
+            <strong>School Administration</strong></p>
         </div>
         <div class="footer">
-            <p>This is an automated notification. Please do not reply to this email.</p>
+            <p>This is an automated notification from the Student Management System.</p>
+            <p>Please do not reply to this email. For inquiries, contact the school directly.</p>
         </div>
     </div>
 </body>

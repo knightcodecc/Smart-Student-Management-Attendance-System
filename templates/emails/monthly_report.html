@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            line-height: 1.6; 
+            color: #333; 
+            margin: 0; 
+            padding: 0; 
+            background-color: #f3f4f6;
+        }
+        .email-container { 
+            max-width: 600px; 
+            margin: 0 auto; 
+            background-color: #ffffff;
+        }
+        .header { 
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+            color: white; 
+            padding: 30px 20px; 
+            text-align: center; 
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 24px;
+        }
+        .content { 
+            padding: 30px 20px; 
+        }
+        .summary-box {
+            background-color: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        .summary-box h3 {
+            margin-top: 0;
+            color: #1f2937;
+        }
+        .footer { 
+            text-align: center; 
+            padding: 20px; 
+            color: #6b7280; 
+            font-size: 12px; 
+            background-color: #f9fafb;
+            border-top: 1px solid #e5e7eb;
+        }
+    </style>
+</head>
+<body>
+    <div class="email-container">
+        <div class="header">
+            <h1>📈 Monthly Progress Report</h1>
+        </div>
+        <div class="content">
+            <p>Dear Parent/Guardian,</p>
+            
+            <p>Please find below the monthly progress report for <strong>{{ student.name }}</strong> (Roll No: {{ student.roll_number }}) for <strong>{{ month_name }} {{ year }}</strong>.</p>
+            
+            <div class="summary-box">
+                <h3>Attendance Summary</h3>
+                <p><strong>Total Classes:</strong> {{ total_attendance }}</p>
+                <p><strong>Present:</strong> {{ present }}</p>
+                <p><strong>Attendance Percentage:</strong> <strong>{{ "%.1f"|format(attendance_percentage) }}%</strong></p>
+            </div>
+            
+            {% if marks_records %}
+            <div class="summary-box">
+                <h3>Marks Summary</h3>
+                <p>Marks entered this month: {{ marks_records|length }}</p>
+                <ul>
+                    {% for mark in marks_records[:5] %}
+                    <li>{{ mark.subject }} - {{ mark.obtained_marks }}/{{ mark.max_marks }} ({{ "%.1f"|format((mark.obtained_marks / mark.max_marks * 100)) }}%)</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+            
+            {% if ranks %}
+            <div class="summary-box">
+                <h3>Rank Updates</h3>
+                <ul>
+                    {% for rank in ranks[:5] %}
+                    <li>{{ rank.exam_type }}: Rank #{{ rank.rank }} ({{ "%.1f"|format(rank.percentage) }}%)</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+            
+            <p style="margin-top: 30px;">Best regards,<br>
+            <strong>School Administration</strong></p>
+        </div>
+        <div class="footer">
+            <p>This is an automated monthly report from the Student Management System.</p>
+        </div>
+    </div>
+</body>
+</html>
+

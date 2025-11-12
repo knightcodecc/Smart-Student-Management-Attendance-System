@@ -1,25 +1,63 @@
 from flask import render_template, current_app
 from flask_mail import Message
 from datetime import datetime
+from models import Notification, db
 
 def send_absence_notification(student, attendance_record):
-    """Send absence notification email to parent"""
+    """Send absence notification email to parent and create notification record"""
+    notification = None
     try:
+        # Create notification record
+        notification = Notification(
+            student_id=student.id,
+            parent_email=student.parent_email,
+            notification_type='absence',
+            message=f'{student.name} was marked absent for {attendance_record.subject} on {attendance_record.date.strftime("%B %d, %Y")} at hour {attendance_record.hour_number}.',
+            subject=f'Absence Alert - {student.name} - {attendance_record.date.strftime("%B %d, %Y")}',
+            sent_status='pending',
+            attendance_id=attendance_record.id
+        )
+        db.session.add(notification)
+        db.session.flush()
+        
+        # Send email
         mail = current_app.extensions.get('mail')
         if not mail:
-            return False
+            notification.sent_status = 'failed'
+            notification.error_message = 'Mail service not configured'
+            db.session.commit()
+            return {'success': False, 'notification': notification, 'error': 'Mail service not configured'}
+        
         msg = Message(
-            subject=f'Absence Alert - {student.name} - {attendance_record.date.strftime("%B %d, %Y")}',
+            subject=notification.subject,
             recipients=[student.parent_email],
             html=render_template('emails/absence_notification.html',
                                student=student,
                                attendance=attendance_record)
         )
         mail.send(msg)
-        return True
+        
+        # Update notification status
+        notification.sent_status = 'sent'
+        notification.sent_at = datetime.utcnow()
+        db.session.commit()
+        
+        return {'success': True, 'notification': notification}
+        
     except Exception as e:
-        print(f"Error sending absence notification: {str(e)}")
-        return False
+        error_msg = str(e)
+        print(f"Error sending absence notification: {error_msg}")
+        
+        if notification:
+            notification.sent_status = 'failed'
+            notification.error_message = error_msg
+            notification.sent_at = datetime.utcnow()
+            try:
+                db.session.commit()
+            except:
+                db.session.rollback()
+        
+        return {'success': False, 'notification': notification, 'error': error_msg}
 
 def send_marks_update(student, marks_records):
     """Send marks update notification to parent"""
@@ -113,13 +151,19 @@ def send_monthly_report(student, month, year):
             .filter(Rank.calculated_at >= start_date)\
             .order_by(Rank.calculated_at.desc()).all()
         
+        # Get month name
+        month_names = ['January', 'February', 'March', 'April', 'May', 'June',
+                      'July', 'August', 'September', 'October', 'November', 'December']
+        month_name = month_names[month - 1] if 1 <= month <= 12 else f'Month {month}'
+        
         msg = Message(
-            subject=f'Monthly Progress Report - {student.name} - {datetime(year, month, 1).strftime("%B %Y")}',
+            subject=f'Monthly Progress Report - {student.name} - {month_name} {year}',
             recipients=[student.parent_email],
             html=render_template('emails/monthly_report.html',
                                student=student,
                                month=month,
                                year=year,
+                               month_name=month_name,
                                attendance_percentage=attendance_percentage,
                                total_attendance=total_attendance,
                                present=present,

@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+
+{% block title %}My Notifications{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-3 col-lg-2 sidebar">
+            <nav class="nav flex-column">
+                <a class="nav-link" href="{{ url_for('student.dashboard') }}"><i class="fas fa-home me-2"></i>Dashboard</a>
+                <a class="nav-link active" href="{{ url_for('student.notifications') }}"><i class="fas fa-bell me-2"></i>Notifications</a>
+            </nav>
+        </div>
+
+        <div class="col-md-9 col-lg-10">
+            <div class="container-fluid py-4">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h1>My Notifications</h1>
+                    <div>
+                        <span class="badge bg-primary me-2">Total: {{ total_count }}</span>
+                        <span class="badge bg-danger">Unread: {{ unread_count }}</span>
+                    </div>
+                </div>
+
+                <!-- Filters -->
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <form method="GET" class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label">Type</label>
+                                <select class="form-select" name="type">
+                                    <option value="">All Types</option>
+                                    <option value="absence" {% if request.args.get('type') == 'absence' %}selected{% endif %}>Absence</option>
+                                    <option value="marks" {% if request.args.get('type') == 'marks' %}selected{% endif %}>Marks</option>
+                                    <option value="warning" {% if request.args.get('type') == 'warning' %}selected{% endif %}>Warning</option>
+                                    <option value="info" {% if request.args.get('type') == 'info' %}selected{% endif %}>Info</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Status</label>
+                                <select class="form-select" name="read">
+                                    <option value="">All</option>
+                                    <option value="unread" {% if request.args.get('read') == 'unread' %}selected{% endif %}>Unread</option>
+                                    <option value="read" {% if request.args.get('read') == 'read' %}selected{% endif %}>Read</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">&nbsp;</label>
+                                <button type="submit" class="btn btn-primary w-100">Filter</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Notifications List -->
+                {% if notifications %}
+                <div class="card">
+                    <div class="card-body">
+                        <div class="list-group">
+                            {% for notification in notifications %}
+                            <div class="list-group-item {% if not notification.read_status %}unread border-start border-primary border-3{% endif %}">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div class="flex-grow-1">
+                                        <div class="d-flex align-items-center mb-2">
+                                            <span class="badge bg-{{ 'danger' if notification.notification_type == 'absence' else 'warning' if notification.notification_type == 'warning' else 'info' }} me-2">
+                                                {{ notification.notification_type|title }}
+                                            </span>
+                                            {% if not notification.read_status %}
+                                            <span class="badge bg-primary">New</span>
+                                            {% endif %}
+                                        </div>
+                                        <h6 class="mb-1">{{ notification.subject }}</h6>
+                                        <p class="mb-1 text-muted">{{ notification.message }}</p>
+                                        <small class="text-muted">
+                                            <i class="fas fa-clock me-1"></i>{{ notification.created_at.strftime('%Y-%m-%d %H:%M') }}
+                                            {% if notification.sent_status == 'sent' %}
+                                            <i class="fas fa-check-circle text-success ms-2"></i>Sent to {{ notification.parent_email }}
+                                            {% elif notification.sent_status == 'failed' %}
+                                            <i class="fas fa-exclamation-circle text-danger ms-2"></i>Failed to send
+                                            {% endif %}
+                                        </small>
+                                    </div>
+                                    <div class="ms-3">
+                                        {% if not notification.read_status %}
+                                        <button class="btn btn-sm btn-outline-primary" onclick="markAsRead({{ notification.id }})">
+                                            <i class="fas fa-check me-1"></i>Mark as Read
+                                        </button>
+                                        {% else %}
+                                        <small class="text-muted">Read</small>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                {% else %}
+                <div class="card">
+                    <div class="card-body text-center py-5">
+                        <i class="fas fa-bell-slash fa-3x text-muted mb-3"></i>
+                        <p class="text-muted">No notifications found.</p>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function markAsRead(notificationId) {
+    fetch('/student/notifications/' + notificationId + '/mark-read', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showNotification({
+            type: 'error',
+            title: 'Error',
+            message: 'Failed to mark notification as read'
+        });
+    });
+}
+</script>
+{% endblock %}
+

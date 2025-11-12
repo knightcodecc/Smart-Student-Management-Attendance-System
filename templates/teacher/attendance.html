@@ -102,7 +102,9 @@
         </div>
     </div>
 </div>
+{% endblock %}
 
+{% block extra_js %}
 <script>
 document.getElementById('class_name').addEventListener('change', function() {
     const class_name = this.value;
@@ -168,6 +170,35 @@ function markAll(status) {
         radio.checked = true;
     });
 }
+
+// Show notification pop-ups after attendance submission
+document.addEventListener('DOMContentLoaded', function() {
+    {% if session.get('attendance_notifications') %}
+    const notifications = {{ session.get('attendance_notifications') | tojson }};
+    
+    notifications.forEach(function(notif) {
+        if (notif.success) {
+            showNotification({
+                type: 'success',
+                title: 'Notification Sent',
+                message: `Absence alert sent to ${notif.parent_email} for ${notif.student_name}`,
+                duration: 5000
+            });
+        } else {
+            showNotification({
+                type: 'error',
+                title: 'Notification Failed',
+                message: `Failed to send notification for ${notif.student_name}: ${notif.error}`,
+                duration: 8000
+            });
+        }
+    });
+    
+    // Clear session data
+    fetch('/teacher/clear-notifications', {method: 'POST'})
+        .catch(err => console.error('Error clearing notifications:', err));
+    {% endif %}
+});
 </script>
 {% endblock %}
 

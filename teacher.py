@@ -109,7 +109,8 @@ def attendance():
         
         db.session.commit()
         
-        # Send notifications for absent students
+        # Send notifications for absent students and collect results
+        notification_results = []
         for student, remarks in absent_students:
             attendance_record = Attendance.query.filter_by(
                 student_id=student.id,
@@ -118,10 +119,23 @@ def attendance():
                 hour_number=hour_number
             ).first()
             if attendance_record:
-                try:
-                    send_absence_notification(student, attendance_record)
-                except Exception as e:
-                    flash(f'Failed to send notification for {student.name}: {str(e)}', 'warning')
+                result = send_absence_notification(student, attendance_record)
+                notification_results.append({
+                    'student': student,
+                    'result': result
+                })
+        
+        # Store notification results in session for pop-up display
+        from flask import session
+        session['attendance_notifications'] = [
+            {
+                'student_name': r['student'].name,
+                'parent_email': r['student'].parent_email,
+                'success': r['result']['success'],
+                'error': r['result'].get('error', '')
+            }
+            for r in notification_results
+        ]
         
         flash('Attendance marked successfully!', 'success')
         return redirect(url_for('teacher.attendance'))
@@ -133,6 +147,14 @@ def attendance():
     
     today = date.today()
     return render_template('teacher/attendance.html', classes=classes, teacher=teacher, today=today)
+
+@teacher_bp.route('/clear-notifications', methods=['POST'])
+@teacher_required
+def clear_notifications():
+    """Clear notification session data"""
+    from flask import session
+    session.pop('attendance_notifications', None)
+    return jsonify({'success': True})
 
 @teacher_bp.route('/attendance/get-students')
 @teacher_required
@@ -558,6 +580,108 @@ def add_interest(student_id):
     
     flash('Interest added successfully!', 'success')
     return redirect(url_for('teacher.student_profile', student_id=student.id))
+
+@teacher_bp.route('/notifications/sent')
+@teacher_required
+def notifications_sent():
+    """View all sent notifications"""
+    teacher = Teacher.query.filter_by(user_id=current_user.id).first()
+    from models import Notification
+    
+    # Get filter parameters
+    class_name = request.args.get('class_name', '')
+    status = request.args.get('status', '')
+    start_date = request.args.get('start_date', '')
+    end_date = request.args.get('end_date', '')
+    
+    # Build query - get notifications for students in teacher's classes
+    # For simplicity, we'll show all absence notifications (can be filtered by teacher's attendance records)
+    query = Notification.query.filter_by(notification_type='absence')
+    
+    if class_name:
+        student_ids = [s.id for s in Student.query.filter_by(class_name=class_name).all()]
+        query = query.filter(Notification.student_id.in_(student_ids))
+    
+    if status:
+        query = query.filter_by(sent_status=status)
+    
+    if start_date:
+        query = query.filter(Notification.created_at >= datetime.strptime(start_date, '%Y-%m-%d'))
+    if end_date:
+        query = query.filter(Notification.created_at <= datetime.strptime(end_date, '%Y-%m-%d') + timedelta(days=1))
+    
+    # Get statistics
+    total_sent = query.count()
+    successful_count = Notification.query.filter_by(notification_type='absence', sent_status='sent').count()
+    failed_count = Notification.query.filter_by(notification_type='absence', sent_status='failed').count()
+    
+    # Pagination
+    page = request.args.get('page', 1, type=int)
+    per_page = 25
+    pagination = query.order_by(Notification.created_at.desc())\
+        .paginate(page=page, per_page=per_page, error_out=False)
+    
+    # Get filter options
+    classes = db.session.query(Student.class_name, Student.section).distinct().all()
+    
+    return render_template('teacher/notifications_sent.html',
+                         pagination=pagination,
+                         classes=classes,
+                         total_sent=total_sent,
+                         successful_count=successful_count,
+                         failed_count=failed_count,
+                         teacher=teacher)
+
+@teacher_bp.route('/notifications/<int:notification_id>/details')
+@teacher_required
+def notification_details(notification_id):
+    """Get notification details (AJAX)"""
+    from models import Notification
+    notification = Notification.query.get_or_404(notification_id)
+    
+    return jsonify({
+        'student_name': notification.student.name,
+        'parent_email': notification.parent_email,
+        'notification_type': notification.notification_type,
+        'subject': notification.subject,
+        'message': notification.message,
+        'sent_status': notification.sent_status,
+        'created_at': notification.created_at.strftime('%Y-%m-%d %H:%M:%S') if notification.created_at else '',
+        'sent_at': notification.sent_at.strftime('%Y-%m-%d %H:%M:%S') if notification.sent_at else None,
+        'error_message': notification.error_message
+    })
+
+@teacher_bp.route('/notifications/<int:notification_id>/retry', methods=['POST'])
+@teacher_required
+def retry_notification(notification_id):
+    """Retry sending a failed notification"""
+    from models import Notification
+    notification = Notification.query.get_or_404(notification_id)
+    
+    if notification.sent_status == 'sent':
+        return jsonify({'success': False, 'error': 'Notification already sent'})
+    
+    # Get attendance record
+    if notification.attendance_id:
+        attendance = Attendance.query.get(notification.attendance_id)
+        if attendance:
+            result = send_absence_notification(notification.student, attendance)
+            if result['success']:
+                notification.sent_status = 'sent'
+                notification.sent_at = datetime.utcnow()
+                notification.error_message = None
+                notification.retry_count += 1
+                notification.last_retry_at = datetime.utcnow()
+                db.session.commit()
+                return jsonify({'success': True})
+            else:
+                notification.retry_count += 1
+                notification.last_retry_at = datetime.utcnow()
+                notification.error_message = result.get('error', 'Unknown error')
+                db.session.commit()
+                return jsonify({'success': False, 'error': result.get('error', 'Failed to send')})
+    
+    return jsonify({'success': False, 'error': 'Attendance record not found'})
 
 @teacher_bp.route('/student/<int:student_id>/add-certification', methods=['POST'])
 @teacher_required

@@ -182,3 +182,51 @@ class Certification(db.Model):
     def __repr__(self):
         return f'<Certification {self.certification_name} - {self.student_id}>'
 
+class Notification(db.Model):
+    """Notification model for tracking absence alerts and other notifications"""
+    __tablename__ = 'notifications'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    student_id = db.Column(db.Integer, db.ForeignKey('students.id'), nullable=False, index=True)
+    parent_email = db.Column(db.String(120), nullable=False, index=True)
+    notification_type = db.Column(db.String(50), nullable=False, index=True)  # absence, marks, warning, info
+    message = db.Column(db.Text, nullable=False)
+    subject = db.Column(db.String(200), nullable=False)
+    sent_status = db.Column(db.String(20), nullable=False, default='pending', index=True)  # pending, sent, failed
+    sent_at = db.Column(db.DateTime)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, index=True)
+    read_status = db.Column(db.Boolean, default=False, index=True)
+    read_at = db.Column(db.DateTime)
+    error_message = db.Column(db.Text)  # Store error if email fails
+    retry_count = db.Column(db.Integer, default=0)
+    last_retry_at = db.Column(db.DateTime)
+    
+    # Additional fields for absence notifications
+    attendance_id = db.Column(db.Integer, db.ForeignKey('attendance.id'), nullable=True)
+    
+    # Relationships
+    student = db.relationship('Student', backref='notifications', lazy=True)
+    attendance = db.relationship('Attendance', backref='notifications', lazy=True)
+    
+    def to_dict(self):
+        """Convert notification to dictionary for JSON serialization"""
+        return {
+            'id': self.id,
+            'student_id': self.student_id,
+            'parent_email': self.parent_email,
+            'notification_type': self.notification_type,
+            'message': self.message,
+            'subject': self.subject,
+            'sent_status': self.sent_status,
+            'sent_at': self.sent_at.isoformat() if self.sent_at else None,
+            'created_at': self.created_at.isoformat() if self.created_at else None,
+            'read_status': self.read_status,
+            'read_at': self.read_at.isoformat() if self.read_at else None,
+            'error_message': self.error_message,
+            'retry_count': self.retry_count,
+            'attendance_id': self.attendance_id
+        }
+    
+    def __repr__(self):
+        return f'<Notification {self.notification_type} - {self.student_id} - {self.sent_status}>'
+

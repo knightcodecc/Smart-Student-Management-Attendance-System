@@ -24,6 +24,14 @@ def dashboard():
         flash('Student profile not found.', 'error')
         return redirect(url_for('auth.logout'))
     
+    # Get unread absence notifications
+    from models import Notification
+    unread_absence_notifications = Notification.query.filter_by(
+        student_id=student.id,
+        notification_type='absence',
+        read_status=False
+    ).order_by(Notification.created_at.desc()).limit(5).all()
+    
     # Calculate overall attendance percentage
     total_attendance = Attendance.query.filter_by(student_id=student.id).count()
     present_count = Attendance.query.filter_by(student_id=student.id, status='Present').count()
@@ -58,6 +66,9 @@ def dashboard():
      .group_by(Marks.exam_type, Marks.exam_date)\
      .order_by(Marks.exam_date).all()
     
+    # Convert notifications to dict for JSON serialization
+    unread_notifications_dict = [n.to_dict() for n in unread_absence_notifications] if unread_absence_notifications else []
+    
     return render_template('student/dashboard.html',
                          student=student,
                          attendance_percentage=attendance_percentage,
@@ -65,7 +76,9 @@ def dashboard():
                          recent_marks=recent_marks,
                          recent_certifications=recent_certifications,
                          subject_attendance=subject_attendance,
-                         marks_trend=marks_trend)
+                         marks_trend=marks_trend,
+                         unread_notifications=unread_absence_notifications,
+                         unread_notifications_dict=unread_notifications_dict)
 
 @student_bp.route('/attendance')
 @student_required
@@ -378,6 +391,70 @@ def certifications():
     return render_template('student/certifications.html',
                          student=student,
                          certifications=certifications_list)
+
+@student_bp.route('/notifications')
+@student_required
+def notifications():
+    """View all notifications"""
+    student = Student.query.filter_by(user_id=current_user.id).first()
+    from models import Notification
+    
+    # Get filter parameters
+    notification_type = request.args.get('type', '')
+    read_status = request.args.get('read', '')
+    
+    query = Notification.query.filter_by(student_id=student.id)
+    
+    if notification_type:
+        query = query.filter_by(notification_type=notification_type)
+    if read_status == 'unread':
+        query = query.filter_by(read_status=False)
+    elif read_status == 'read':
+        query = query.filter_by(read_status=True)
+    
+    notifications_list = query.order_by(Notification.created_at.desc()).all()
+    
+    # Get counts
+    total_count = Notification.query.filter_by(student_id=student.id).count()
+    unread_count = Notification.query.filter_by(student_id=student.id, read_status=False).count()
+    
+    return render_template('student/notifications.html',
+                         student=student,
+                         notifications=notifications_list,
+                         total_count=total_count,
+                         unread_count=unread_count)
+
+@student_bp.route('/notifications/unread')
+@student_required
+def notifications_unread_count():
+    """Get unread notification count (AJAX)"""
+    student = Student.query.filter_by(user_id=current_user.id).first()
+    from models import Notification
+    
+    count = Notification.query.filter_by(
+        student_id=student.id,
+        read_status=False
+    ).count()
+    
+    return jsonify({'count': count})
+
+@student_bp.route('/notifications/<int:notification_id>/mark-read', methods=['POST'])
+@student_required
+def mark_notification_read(notification_id):
+    """Mark notification as read"""
+    student = Student.query.filter_by(user_id=current_user.id).first()
+    from models import Notification
+    
+    notification = Notification.query.filter_by(
+        id=notification_id,
+        student_id=student.id
+    ).first_or_404()
+    
+    notification.read_status = True
+    notification.read_at = datetime.utcnow()
+    db.session.commit()
+    
+    return jsonify({'success': True})
 
 @student_bp.route('/interests')
 @student_required

@@ -1,0 +1,264 @@
+{% extends "base.html" %}
+
+{% block title %}Sent Notifications{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-3 col-lg-2 sidebar">
+            <nav class="nav flex-column">
+                <a class="nav-link" href="{{ url_for('teacher.dashboard') }}"><i class="fas fa-home me-2"></i>Dashboard</a>
+                <a class="nav-link" href="{{ url_for('teacher.attendance') }}"><i class="fas fa-check-circle me-2"></i>Mark Attendance</a>
+                <a class="nav-link active" href="{{ url_for('teacher.notifications_sent') }}"><i class="fas fa-bell me-2"></i>Notifications</a>
+                <a class="nav-link" href="{{ url_for('teacher.students') }}"><i class="fas fa-users me-2"></i>Students</a>
+            </nav>
+        </div>
+
+        <div class="col-md-9 col-lg-10">
+            <div class="container-fluid py-4">
+                <h1 class="mb-4">Sent Notifications</h1>
+
+                <!-- Statistics Cards -->
+                <div class="row mb-4">
+                    <div class="col-md-4">
+                        <div class="stat-card">
+                            <div class="stat-label">Total Sent</div>
+                            <div class="stat-value">{{ total_sent }}</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="stat-card success">
+                            <div class="stat-label">Successful</div>
+                            <div class="stat-value">{{ successful_count }}</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="stat-card {% if failed_count > 0 %}danger{% else %}success{% endif %}">
+                            <div class="stat-label">Failed</div>
+                            <div class="stat-value">{{ failed_count }}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Filters -->
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <form method="GET" class="row g-3">
+                            <div class="col-md-3">
+                                <label class="form-label">Class</label>
+                                <select class="form-select" name="class_name">
+                                    <option value="">All Classes</option>
+                                    {% for class_name, section in classes %}
+                                    <option value="{{ class_name }}" {% if class_name == request.args.get('class_name') %}selected{% endif %}>{{ class_name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Status</label>
+                                <select class="form-select" name="status">
+                                    <option value="">All Status</option>
+                                    <option value="sent" {% if request.args.get('status') == 'sent' %}selected{% endif %}>Sent</option>
+                                    <option value="failed" {% if request.args.get('status') == 'failed' %}selected{% endif %}>Failed</option>
+                                    <option value="pending" {% if request.args.get('status') == 'pending' %}selected{% endif %}>Pending</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Start Date</label>
+                                <input type="date" class="form-control" name="start_date" value="{{ request.args.get('start_date', '') }}">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">End Date</label>
+                                <input type="date" class="form-control" name="end_date" value="{{ request.args.get('end_date', '') }}">
+                            </div>
+                            <div class="col-12">
+                                <button type="submit" class="btn btn-primary me-2">Filter</button>
+                                <a href="{{ url_for('teacher.notifications_sent') }}" class="btn btn-secondary">Clear</a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Notifications Table -->
+                <div class="card">
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Student</th>
+                                        <th>Parent Email</th>
+                                        <th>Type</th>
+                                        <th>Subject</th>
+                                        <th>Status</th>
+                                        <th>Sent At</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for notification in pagination.items %}
+                                    <tr>
+                                        <td>{{ notification.created_at.strftime('%Y-%m-%d') }}</td>
+                                        <td>{{ notification.student.name }}</td>
+                                        <td>{{ notification.parent_email }}</td>
+                                        <td>
+                                            <span class="badge bg-{{ 'danger' if notification.notification_type == 'absence' else 'warning' }}">
+                                                {{ notification.notification_type|title }}
+                                            </span>
+                                        </td>
+                                        <td>{{ notification.subject }}</td>
+                                        <td>
+                                            {% if notification.sent_status == 'sent' %}
+                                            <span class="badge bg-success">
+                                                <i class="fas fa-check-circle me-1"></i>Sent
+                                            </span>
+                                            {% elif notification.sent_status == 'failed' %}
+                                            <span class="badge bg-danger">
+                                                <i class="fas fa-times-circle me-1"></i>Failed
+                                            </span>
+                                            {% else %}
+                                            <span class="badge bg-warning">
+                                                <i class="fas fa-clock me-1"></i>Pending
+                                            </span>
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ notification.sent_at.strftime('%Y-%m-%d %H:%M') if notification.sent_at else '-' }}</td>
+                                        <td>
+                                            <button class="btn btn-sm btn-outline-info" onclick="viewNotification({{ notification.id }})">
+                                                <i class="fas fa-eye"></i> View
+                                            </button>
+                                            {% if notification.sent_status == 'failed' %}
+                                            <button class="btn btn-sm btn-outline-warning" onclick="retryNotification({{ notification.id }})">
+                                                <i class="fas fa-redo"></i> Retry
+                                            </button>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    {% else %}
+                                    <tr>
+                                        <td colspan="8" class="text-center text-muted py-4">No notifications found</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Pagination -->
+                        {% if pagination.pages > 1 %}
+                        <nav class="mt-4">
+                            <ul class="pagination justify-content-center">
+                                {% if pagination.has_prev %}
+                                <li class="page-item"><a class="page-link" href="?page={{ pagination.prev_num }}">Previous</a></li>
+                                {% endif %}
+                                {% for page_num in pagination.iter_pages() %}
+                                    {% if page_num %}
+                                        <li class="page-item {% if page_num == pagination.page %}active{% endif %}">
+                                            <a class="page-link" href="?page={{ page_num }}">{{ page_num }}</a>
+                                        </li>
+                                    {% else %}
+                                        <li class="page-item disabled"><span class="page-link">...</span></li>
+                                    {% endif %}
+                                {% endfor %}
+                                {% if pagination.has_next %}
+                                <li class="page-item"><a class="page-link" href="?page={{ pagination.next_num }}">Next</a></li>
+                                {% endif %}
+                            </ul>
+                        </nav>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Notification Detail Modal -->
+<div class="modal fade" id="notificationModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Notification Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="notificationModalBody">
+                <!-- Content loaded via AJAX -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function viewNotification(notificationId) {
+    fetch(`/teacher/notifications/${notificationId}/details`)
+        .then(response => response.json())
+        .then(data => {
+            const modalBody = document.getElementById('notificationModalBody');
+            modalBody.innerHTML = `
+                <div class="mb-3">
+                    <strong>Student:</strong> ${data.student_name}<br>
+                    <strong>Parent Email:</strong> ${data.parent_email}<br>
+                    <strong>Type:</strong> ${data.notification_type}<br>
+                    <strong>Subject:</strong> ${data.subject}<br>
+                    <strong>Status:</strong> <span class="badge bg-${data.sent_status === 'sent' ? 'success' : 'danger'}">${data.sent_status}</span><br>
+                    <strong>Created:</strong> ${data.created_at}<br>
+                    <strong>Sent At:</strong> ${data.sent_at || 'Not sent yet'}<br>
+                </div>
+                <div class="mb-3">
+                    <strong>Message:</strong>
+                    <div class="alert alert-light">${data.message}</div>
+                </div>
+                ${data.error_message ? `
+                <div class="alert alert-danger">
+                    <strong>Error:</strong> ${data.error_message}
+                </div>
+                ` : ''}
+            `;
+            const modal = new bootstrap.Modal(document.getElementById('notificationModal'));
+            modal.show();
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showNotification({
+                type: 'error',
+                title: 'Error',
+                message: 'Failed to load notification details'
+            });
+        });
+}
+
+function retryNotification(notificationId) {
+    if (!confirm('Retry sending this notification?')) return;
+    
+    fetch(`/teacher/notifications/${notificationId}/retry`, {method: 'POST'})
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showNotification({
+                    type: 'success',
+                    title: 'Success',
+                    message: 'Notification retry initiated'
+                });
+                setTimeout(() => location.reload(), 2000);
+            } else {
+                showNotification({
+                    type: 'error',
+                    title: 'Error',
+                    message: data.error || 'Failed to retry notification'
+                });
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showNotification({
+                type: 'error',
+                title: 'Error',
+                message: 'Failed to retry notification'
+            });
+        });
+}
+</script>
+{% endblock %}
+

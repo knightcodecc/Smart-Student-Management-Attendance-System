@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            line-height: 1.6; 
+            color: #333; 
+            margin: 0; 
+            padding: 0; 
+            background-color: #f3f4f6;
+        }
+        .email-container { 
+            max-width: 600px; 
+            margin: 0 auto; 
+            background-color: #ffffff;
+        }
+        .header { 
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white; 
+            padding: 30px 20px; 
+            text-align: center; 
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 24px;
+        }
+        .content { 
+            padding: 30px 20px; 
+        }
+        .marks-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+        .marks-table th,
+        .marks-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        .marks-table th {
+            background-color: #f9fafb;
+            font-weight: 600;
+        }
+        .footer { 
+            text-align: center; 
+            padding: 20px; 
+            color: #6b7280; 
+            font-size: 12px; 
+            background-color: #f9fafb;
+            border-top: 1px solid #e5e7eb;
+        }
+    </style>
+</head>
+<body>
+    <div class="email-container">
+        <div class="header">
+            <h1>📊 Marks Update</h1>
+        </div>
+        <div class="content">
+            <p>Dear Parent/Guardian,</p>
+            
+            <p>We are pleased to inform you about the latest marks update for <strong>{{ student.name }}</strong> (Roll No: {{ student.roll_number }}).</p>
+            
+            {% for exam_type, marks_list in exam_types.items() %}
+            <h3>{{ exam_type }}</h3>
+            <table class="marks-table">
+                <thead>
+                    <tr>
+                        <th>Subject</th>
+                        <th>Obtained</th>
+                        <th>Max</th>
+                        <th>Percentage</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for mark in marks_list %}
+                    <tr>
+                        <td>{{ mark.subject }}</td>
+                        <td>{{ mark.obtained_marks }}</td>
+                        <td>{{ mark.max_marks }}</td>
+                        <td><strong>{{ "%.1f"|format((mark.obtained_marks / mark.max_marks * 100)) }}%</strong></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% endfor %}
+            
+            <p style="margin-top: 30px;">Best regards,<br>
+            <strong>School Administration</strong></p>
+        </div>
+        <div class="footer">
+            <p>This is an automated notification from the Student Management System.</p>
+        </div>
+    </div>
+</body>
+</html>
+

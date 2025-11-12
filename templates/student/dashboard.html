@@ -26,6 +26,12 @@
                 <a class="nav-link" href="{{ url_for('student.certifications') }}">
                     <i class="fas fa-certificate me-2"></i>Certificates
                 </a>
+                <a class="nav-link" href="{{ url_for('student.notifications') }}">
+                    <i class="fas fa-bell me-2"></i>Notifications
+                    {% if unread_notifications_dict|length > 0 %}
+                    <span class="badge bg-danger ms-2">{{ unread_notifications_dict|length }}</span>
+                    {% endif %}
+                </a>
             </nav>
         </div>
 
@@ -156,6 +162,55 @@
 
 <script src="{{ url_for('static', filename='js/charts.js') }}"></script>
 <script>
+// Show absence alert pop-up on login if there are unread notifications
+{% if unread_notifications_dict|length > 0 %}
+document.addEventListener('DOMContentLoaded', function() {
+    const latestNotification = {{ unread_notifications_dict[0] | tojson }};
+    
+    if (latestNotification && latestNotification.notification_type === 'absence') {
+        // Get attendance details
+        const attendanceDate = new Date(latestNotification.created_at).toLocaleDateString();
+        
+        showNotificationModal({
+            type: 'warning',
+            title: 'Absence Alert',
+            message: `You were marked absent on ${attendanceDate}. Your parent has been notified.`,
+            details: latestNotification.message || 'Please contact your teacher if you have any questions.',
+            buttons: [
+                {
+                    text: 'View Details',
+                    class: 'primary',
+                    onclick: `window.location.href='{{ url_for('student.notifications') }}'`
+                },
+                {
+                    text: 'Dismiss',
+                    class: 'secondary',
+                    onclick: 'closeNotificationModal(); markNotificationRead(' + latestNotification.id + ');'
+                }
+            ]
+        });
+    }
+});
+
+// Mark notification as read
+function markNotificationRead(notificationId) {
+    fetch('/student/notifications/' + notificationId + '/mark-read', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            updateNotificationBadge({{ unread_notifications_dict|length }} - 1);
+        }
+    })
+    .catch(error => console.error('Error marking notification as read:', error));
+}
+{% endif %}
+
+// Initialize charts
 // Initialize attendance chart
 const attendanceData = {
     labels: [{% for stat in subject_attendance %}'{{ stat[0] }}'{% if not loop.last %},{% endif %}{% endfor %}],

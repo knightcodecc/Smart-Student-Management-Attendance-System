@@ -1,0 +1,229 @@
+{% extends "base.html" %}
+
+{% block title %}Performance Analysis{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-3 col-lg-2 sidebar">
+            <nav class="nav flex-column">
+                <a class="nav-link" href="{{ url_for('student.dashboard') }}"><i class="fas fa-home me-2"></i>Dashboard</a>
+                <a class="nav-link" href="{{ url_for('student.marks') }}"><i class="fas fa-chart-line me-2"></i>My Marks</a>
+                <a class="nav-link" href="{{ url_for('student.ranks') }}"><i class="fas fa-trophy me-2"></i>My Ranks</a>
+                <a class="nav-link active" href="{{ url_for('student.performance_analysis') }}"><i class="fas fa-chart-pie me-2"></i>Performance Analysis</a>
+            </nav>
+        </div>
+
+        <div class="col-md-9 col-lg-10">
+            <div class="container-fluid py-4">
+                <h1 class="mb-4">Performance Analysis</h1>
+
+                <!-- Strengths and Weaknesses -->
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <div class="card border-success">
+                            <div class="card-header bg-success text-white">
+                                <h5 class="mb-0"><i class="fas fa-thumbs-up me-2"></i>Strengths</h5>
+                            </div>
+                            <div class="card-body">
+                                {% if strengths %}
+                                <ul class="list-group list-group-flush">
+                                    {% for subject in strengths %}
+                                    <li class="list-group-item">
+                                        <i class="fas fa-check-circle text-success me-2"></i>{{ subject }}
+                                    </li>
+                                    {% endfor %}
+                                </ul>
+                                {% else %}
+                                <p class="text-muted mb-0">No subjects identified as strengths yet.</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card border-danger">
+                            <div class="card-header bg-danger text-white">
+                                <h5 class="mb-0"><i class="fas fa-exclamation-triangle me-2"></i>Areas for Improvement</h5>
+                            </div>
+                            <div class="card-body">
+                                {% if weaknesses %}
+                                <ul class="list-group list-group-flush">
+                                    {% for subject in weaknesses %}
+                                    <li class="list-group-item">
+                                        <i class="fas fa-exclamation-circle text-danger me-2"></i>{{ subject }}
+                                    </li>
+                                    {% endfor %}
+                                </ul>
+                                {% else %}
+                                <p class="text-muted mb-0">Great job! No subjects need immediate attention.</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Subject-wise Performance -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">Subject-wise Performance</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>Subject</th>
+                                        <th>Average %</th>
+                                        <th>Max %</th>
+                                        <th>Min %</th>
+                                        <th>Exams</th>
+                                        <th>Performance</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for marks_data in subject_marks %}
+                                    <tr>
+                                        <td><strong>{{ marks_data.subject }}</strong></td>
+                                        <td>
+                                            <span class="badge bg-{{ 'success' if marks_data.avg_percentage >= 80 else 'warning' if marks_data.avg_percentage >= 60 else 'danger' }}">
+                                                {{ "%.1f"|format(marks_data.avg_percentage) }}%
+                                            </span>
+                                        </td>
+                                        <td>{{ "%.1f"|format(marks_data.max_percentage) }}%</td>
+                                        <td>{{ "%.1f"|format(marks_data.min_percentage) }}%</td>
+                                        <td>{{ marks_data.exam_count }}</td>
+                                        <td>
+                                            <div class="progress" style="height: 20px;">
+                                                <div class="progress-bar bg-{{ 'success' if marks_data.avg_percentage >= 80 else 'warning' if marks_data.avg_percentage >= 60 else 'danger' }}" 
+                                                     role="progressbar" 
+                                                     style="width: {{ marks_data.avg_percentage }}%">
+                                                    {{ "%.1f"|format(marks_data.avg_percentage) }}%
+                                                </div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% else %}
+                                    <tr>
+                                        <td colspan="6" class="text-center text-muted">No marks data available</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Attendance by Subject -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">Attendance by Subject</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>Subject</th>
+                                        <th>Total Classes</th>
+                                        <th>Present</th>
+                                        <th>Attendance %</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for att_data in subject_attendance %}
+                                    {% set att_percentage = (att_data.present / att_data.total * 100) if att_data.total > 0 else 0 %}
+                                    <tr>
+                                        <td><strong>{{ att_data.subject }}</strong></td>
+                                        <td>{{ att_data.total }}</td>
+                                        <td>{{ att_data.present }}</td>
+                                        <td>
+                                            <span class="badge bg-{{ 'success' if att_percentage >= 75 else 'warning' if att_percentage >= 60 else 'danger' }}">
+                                                {{ "%.1f"|format(att_percentage) }}%
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <div class="progress" style="height: 20px;">
+                                                <div class="progress-bar bg-{{ 'success' if att_percentage >= 75 else 'warning' if att_percentage >= 60 else 'danger' }}" 
+                                                     role="progressbar" 
+                                                     style="width: {{ att_percentage }}%">
+                                                    {{ "%.1f"|format(att_percentage) }}%
+                                                </div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% else %}
+                                    <tr>
+                                        <td colspan="5" class="text-center text-muted">No attendance data available</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Performance Radar Chart -->
+                {% if subject_marks %}
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">Performance Radar Chart</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="chart-container">
+                            <canvas id="performanceRadarChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Improvement Suggestions -->
+                <div class="card mt-4">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-lightbulb me-2"></i>Improvement Suggestions</h5>
+                    </div>
+                    <div class="card-body">
+                        <ul class="list-unstyled">
+                            {% if weaknesses %}
+                            <li class="mb-2">
+                                <i class="fas fa-arrow-right text-primary me-2"></i>
+                                <strong>Focus Areas:</strong> Consider spending more time on {{ weaknesses|join(', ') }}. 
+                                Practice regularly and seek help from teachers if needed.
+                            </li>
+                            {% endif %}
+                            {% if strengths %}
+                            <li class="mb-2">
+                                <i class="fas fa-arrow-right text-success me-2"></i>
+                                <strong>Maintain Excellence:</strong> Keep up the good work in {{ strengths|join(', ') }}. 
+                                These are your strong subjects!
+                            </li>
+                            {% endif %}
+                            <li class="mb-2">
+                                <i class="fas fa-arrow-right text-info me-2"></i>
+                                <strong>Regular Practice:</strong> Consistent practice and revision will help improve overall performance.
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-arrow-right text-warning me-2"></i>
+                                <strong>Attendance:</strong> Maintain good attendance to ensure you don't miss important lessons.
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script>
+{% if subject_marks %}
+// Initialize performance radar chart
+const radarData = {
+    labels: [{% for marks_data in subject_marks %}'{{ marks_data.subject }}'{% if not loop.last %},{% endif %}{% endfor %}],
+    values: [{% for marks_data in subject_marks %}{{ marks_data.avg_percentage }}{% if not loop.last %},{% endif %}{% endfor %}]
+};
+initializePerformanceRadar(radarData, 'performanceRadarChart');
+{% endif %}
+</script>
+{% endblock %}
+
